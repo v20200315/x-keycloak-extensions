@@ -1,4 +1,4 @@
 package com.lsxuan.keycloak.extensions.auth.dto;
 
-public class RegistrationRequest {
+public record RegistrationRequest(String username, String password, String name, String email, String phone) {
 }

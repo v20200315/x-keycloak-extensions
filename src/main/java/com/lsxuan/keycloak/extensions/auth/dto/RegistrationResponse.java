@@ -1,4 +1,4 @@
 package com.lsxuan.keycloak.extensions.auth.dto;
 
-public class RegistrationResponse {
+public record RegistrationResponse(boolean success, String message) {
 }

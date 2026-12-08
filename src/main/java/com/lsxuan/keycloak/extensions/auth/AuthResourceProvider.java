@@ -1,13 +1,14 @@
 package com.lsxuan.keycloak.extensions.auth;
 
+import org.keycloak.models.KeycloakSession;
 import org.keycloak.services.resource.RealmResourceProvider;
 
 public class AuthResourceProvider implements RealmResourceProvider {
 
     private final AuthResource resource;
 
-    public AuthResourceProvider() {
-        this.resource = new AuthResource();
+    public AuthResourceProvider(KeycloakSession session) {
+        this.resource = new AuthResource(session);
     }
 
     @Override
@@ -17,6 +18,6 @@ public class AuthResourceProvider implements RealmResourceProvider {
 
     @Override
     public void close() {
-        // Nothing to close in this demo.
+        // Nothing to close.
     }
 }

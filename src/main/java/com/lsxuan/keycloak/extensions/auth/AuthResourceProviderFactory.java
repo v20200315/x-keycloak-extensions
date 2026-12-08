@@ -12,22 +12,19 @@ public class AuthResourceProviderFactory implements RealmResourceProviderFactory
 
     @Override
     public RealmResourceProvider create(KeycloakSession session) {
-        return new AuthResourceProvider();
+        return new AuthResourceProvider(session);
     }
 
     @Override
     public void init(Config.Scope config) {
-        // No configuration required for this demo.
     }
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
-        // No post-initialization required.
     }
 
     @Override
     public void close() {
-        // Nothing to close.
     }
 
     @Override
