@@ -10,7 +10,16 @@ Custom Keycloak extensions for the `x-company` realm. The JAR is loaded by Keycl
 | Artifact | `x-keycloak-extensions` |
 | Version | `1.0.0-SNAPSHOT` |
 
-## Endpoint
+Two realm resource providers are registered:
+
+| Provider id | Path prefix | Purpose |
+|---|---|---|
+| `x-extensions` | `/realms/{realm}/x-extensions` | Health-style hello endpoint |
+| `x-auth` | `/realms/{realm}/x-auth` | User registration |
+
+The provider id is the first path segment after the realm. Further segments come from method-level `@Path` annotations. Keycloak matches those leftover segments only when `@Path` is on the method, not on the class.
+
+## Hello
 
 `GET /realms/x-company/x-extensions/hello`
 
@@ -25,33 +34,81 @@ curl -i http://localhost:8080/realms/x-company/x-extensions/hello
 }
 ```
 
-The first path segment after the realm, `x-extensions`, is the provider id from `HelloResourceProviderFactory`. The `hello` segment is the `@Path` on the resource method. Keycloak matches that leftover segment only when `@Path` is on the method, not on the class.
+## Registration
+
+`POST /realms/x-company/x-auth/register`
+
+Creates an enabled user in the current realm. The request body is JSON:
+
+| Field | Rule |
+|---|---|
+| `username` | Required. Rejected when the username already exists. |
+| `password` | Required. At least 6 characters. Stored as the Keycloak password credential. |
+| `name` | Required. Stored as the user's first name. |
+| `email` | Required. Must look like an email address. Rejected when the email already exists. Email is left unverified and `VERIFY_EMAIL` is added as a required action. |
+| `phone` | Required. 11-digit Chinese mainland mobile number, starting with `1` and a second digit from `3` to `9`. Do not include `+86`. Stored as the user attribute `phone`. |
+
+```bash
+curl -i -X POST http://localhost:8080/realms/x-company/x-auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "username": "zhangsan",
+    "password": "secret1",
+    "name": "Zhang San",
+    "email": "zhangsan@example.com",
+    "phone": "13800138000"
+  }'
+```
+
+Success is HTTP 201:
+
+```json
+{
+  "success": true,
+  "message": "Registration successful. Please verify your email."
+}
+```
+
+Validation and duplicate checks return HTTP 400:
+
+```json
+{
+  "success": false,
+  "message": "Username already exists."
+}
+```
 
 ## Layout
 
 ```
 src/main/java/com/lsxuan/keycloak/extensions/hello/
-  HelloResourceProviderFactory.java   SPI factory, provider id x-extensions
-  HelloResourceProvider.java          returns the JAX-RS resource
+  HelloResourceProviderFactory.java   provider id x-extensions
+  HelloResourceProvider.java
   HelloResource.java                  GET hello
+src/main/java/com/lsxuan/keycloak/extensions/auth/
+  AuthResourceProviderFactory.java    provider id x-auth
+  AuthResourceProvider.java           passes KeycloakSession into the resource
+  AuthResource.java                   POST register
+  dto/RegistrationRequest.java
+  dto/RegistrationResponse.java
+  service/RegistrationService.java    validation and user creation
 src/main/resources/META-INF/
-  beans.xml                           required so RESTEasy Reactive indexes the resource
+  beans.xml                           required so RESTEasy Reactive indexes the resources
   services/org.keycloak.services.resource.RealmResourceProviderFactory
 ```
 
-The service file must contain exactly:
+The service file lists one factory per line:
 
 ```
 com.lsxuan.keycloak.extensions.hello.HelloResourceProviderFactory
+com.lsxuan.keycloak.extensions.auth.AuthResourceProviderFactory
 ```
 
-`HelloResource` stays annotated with `jakarta.ws.rs.ext.Provider`. Keycloak 26.7.4 discovers the JAX-RS resource only when that annotation is present or `META-INF/beans.xml` is in the JAR. This project includes both.
+Each JAX-RS resource stays annotated with `jakarta.ws.rs.ext.Provider`. Keycloak 26.7.4 discovers the resource only when that annotation is present or `META-INF/beans.xml` is in the JAR. This project includes both.
 
 Keycloak APIs are `provided`. They must not be packaged inside the extension JAR.
 
 ## Build
-
-Maven is not assumed to be on `PATH`. This machine has it at:
 
 ```bash
 /Users/victor/myfolder/apache-maven-3.9.12/bin/mvn clean package
@@ -74,8 +131,8 @@ docker restart <container>
 
 ## Adding another endpoint
 
-1. Add a method on `HelloResource`, or a new resource class returned from `getResource()`.
-2. Put `@Path` on the method. The URL is `/realms/{realm}/x-extensions/<method-path>`.
-3. Pass `KeycloakSession` from `HelloResourceProviderFactory.create` when the endpoint needs realm, user, or other provider access.
-4. Register any new `ProviderFactory` in its own `META-INF/services/` file.
-5. Rebuild the JAR and run `kc.sh build` again.
+On an existing provider, add a method with `@Path`. The URL is `/realms/{realm}/<provider-id>/<method-path>`.
+
+For a separate API, add a new `RealmResourceProviderFactory` whose `getId()` is the path segment, pass `KeycloakSession` from `create` when the endpoint needs realm or user access, and append that factory's fully qualified name to `META-INF/services/org.keycloak.services.resource.RealmResourceProviderFactory`.
+
+Rebuild the JAR and run `kc.sh build` again.
