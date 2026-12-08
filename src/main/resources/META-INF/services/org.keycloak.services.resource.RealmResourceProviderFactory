@@ -1,1 +1,2 @@
 com.lsxuan.keycloak.extensions.hello.HelloResourceProviderFactory
+com.lsxuan.keycloak.extensions.auth.AuthResourceProviderFactory
