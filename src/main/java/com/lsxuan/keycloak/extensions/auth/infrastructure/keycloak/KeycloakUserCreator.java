@@ -1,5 +1,6 @@
 package com.lsxuan.keycloak.extensions.auth.infrastructure.keycloak;
 
+import com.lsxuan.keycloak.extensions.auth.application.registration.DuplicateRegistrationException;
 import com.lsxuan.keycloak.extensions.auth.application.registration.UserCreator;
 import com.lsxuan.keycloak.extensions.auth.domain.registration.Registration;
 import org.keycloak.models.KeycloakSession;
@@ -26,18 +27,18 @@ public class KeycloakUserCreator implements UserCreator {
         }
 
         if (session.users().getUserByUsername(realm, registration.getUsername()) != null) {
-            throw new IllegalArgumentException("Username already exists.");
+            throw new DuplicateRegistrationException();
         }
 
         if (session.users().getUserByEmail(realm, registration.getEmail()) != null) {
-            throw new IllegalArgumentException("Email already exists.");
+            throw new DuplicateRegistrationException();
         }
 
         UserModel user;
         try {
             user = session.users().addUser(realm, registration.getUsername());
         } catch (ModelDuplicateException ex) {
-            throw new IllegalArgumentException("Username already exists.");
+            throw new DuplicateRegistrationException(ex);
         }
 
         if (user == null) {

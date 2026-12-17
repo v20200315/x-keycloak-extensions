@@ -86,12 +86,14 @@ src/main/java/com/lsxuan/keycloak/extensions/hello/
   HelloResourceProvider.java
   HelloResource.java                  GET hello
 src/main/java/com/lsxuan/keycloak/extensions/auth/
-  AuthResourceProviderFactory.java    provider id x-auth
-  AuthResourceProvider.java           passes KeycloakSession into the resource
-  AuthResource.java                   POST register
-  dto/RegistrationRequest.java
-  dto/RegistrationResponse.java
-  service/RegistrationService.java    validation and user creation
+  application/registration/RegistrationApplicationService.java
+  domain/registration/Registration.java
+  infrastructure/keycloak/KeycloakUserCreator.java
+  interfaces/keycloak/AuthResourceProviderFactory.java   provider id x-auth
+  interfaces/keycloak/AuthResourceProvider.java
+  interfaces/keycloak/AuthResource.java                  POST register
+  interfaces/keycloak/dto/RegistrationRequest.java
+  interfaces/keycloak/dto/RegistrationResponse.java
 src/main/resources/META-INF/
   beans.xml                           required so RESTEasy Reactive indexes the resources
   services/org.keycloak.services.resource.RealmResourceProviderFactory
@@ -101,7 +103,7 @@ The service file lists one factory per line:
 
 ```
 com.lsxuan.keycloak.extensions.hello.interfaces.keycloak.HelloResourceProviderFactory
-com.lsxuan.keycloak.extensions.auth.AuthResourceProviderFactory
+com.lsxuan.keycloak.extensions.auth.interfaces.keycloak.AuthResourceProviderFactory
 ```
 
 Each JAX-RS resource stays annotated with `jakarta.ws.rs.ext.Provider`. Keycloak 26.7.4 discovers the resource only when that annotation is present or `META-INF/beans.xml` is in the JAR. This project includes both.

@@ -1,2 +1,2 @@
 com.lsxuan.keycloak.extensions.hello.interfaces.keycloak.HelloResourceProviderFactory
-com.lsxuan.keycloak.extensions.auth.AuthResourceProviderFactory
+com.lsxuan.keycloak.extensions.auth.interfaces.keycloak.AuthResourceProviderFactory

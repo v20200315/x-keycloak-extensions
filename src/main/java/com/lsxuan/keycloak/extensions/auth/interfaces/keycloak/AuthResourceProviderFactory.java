@@ -1,4 +1,4 @@
-package com.lsxuan.keycloak.extensions.auth;
+package com.lsxuan.keycloak.extensions.auth.interfaces.keycloak;
 
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
