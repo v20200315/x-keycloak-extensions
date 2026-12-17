@@ -1,4 +1,4 @@
-package com.lsxuan.keycloak.extensions.hello;
+package com.lsxuan.keycloak.extensions.hello.interfaces.keycloak;
 
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;

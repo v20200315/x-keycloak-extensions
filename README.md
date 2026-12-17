@@ -100,7 +100,7 @@ src/main/resources/META-INF/
 The service file lists one factory per line:
 
 ```
-com.lsxuan.keycloak.extensions.hello.HelloResourceProviderFactory
+com.lsxuan.keycloak.extensions.hello.interfaces.keycloak.HelloResourceProviderFactory
 com.lsxuan.keycloak.extensions.auth.AuthResourceProviderFactory
 ```
 
