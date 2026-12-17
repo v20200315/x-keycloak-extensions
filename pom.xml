@@ -60,6 +60,13 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- Contains org.apache.commons.lang.StringUtils -->
+        <dependency>
+            <groupId>commons-lang</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>2.6</version>
+        </dependency>
+
     </dependencies>
 
     <build>

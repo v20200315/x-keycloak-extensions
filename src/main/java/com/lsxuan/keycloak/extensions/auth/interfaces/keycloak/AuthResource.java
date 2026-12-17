@@ -12,6 +12,7 @@ import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
+import org.apache.commons.lang.StringUtils;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -59,12 +60,9 @@ public class AuthResource {
     }
 
     private static boolean hasRequiredFields(RegistrationRequest request) {
-        return request != null && !isBlank(request.username()) && !isBlank(request.password()) && !isBlank(
-            request.name()) && !isBlank(request.email()) && !isBlank(request.phone());
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+        return request != null && !StringUtils.isBlank(request.username()) && !StringUtils.isBlank(request.password())
+            && !StringUtils.isBlank(request.name()) && !StringUtils.isBlank(request.email()) && !StringUtils.isBlank(
+            request.phone());
     }
 
     private static Response invalidRequest() {
