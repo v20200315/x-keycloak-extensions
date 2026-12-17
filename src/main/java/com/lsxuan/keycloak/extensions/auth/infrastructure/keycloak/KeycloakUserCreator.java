@@ -3,11 +3,7 @@ package com.lsxuan.keycloak.extensions.auth.infrastructure.keycloak;
 import com.lsxuan.keycloak.extensions.auth.application.registration.DuplicateRegistrationException;
 import com.lsxuan.keycloak.extensions.auth.application.registration.UserCreator;
 import com.lsxuan.keycloak.extensions.auth.domain.registration.Registration;
-import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.ModelDuplicateException;
-import org.keycloak.models.RealmModel;
-import org.keycloak.models.UserCredentialModel;
-import org.keycloak.models.UserModel;
+import org.keycloak.models.*;
 
 import java.util.List;
 

@@ -1,7 +1,5 @@
 package com.lsxuan.keycloak.extensions.auth.domain.registration;
 
-import org.apache.commons.lang.StringUtils;
-
 import java.util.regex.Pattern;
 
 public final class Registration {
@@ -35,8 +33,7 @@ public final class Registration {
         String normalizedEmail = trimToEmpty(email);
         String normalizedPhone = trimToEmpty(phone);
 
-        if (normalizedUsername.isEmpty() || StringUtils.isBlank(password) || normalizedName.isEmpty()
-            || normalizedEmail.isEmpty() || normalizedPhone.isEmpty()) {
+        if (normalizedUsername.isEmpty() || password == null || password.isBlank() || normalizedName.isEmpty() || normalizedEmail.isEmpty() || normalizedPhone.isEmpty()) {
             throw new IllegalArgumentException("All registration fields are required.");
         }
 
