@@ -58,10 +58,6 @@ public final class Registration {
         return username;
     }
 
-    public String getPassword() {
-        return password;
-    }
-
     public String getName() {
         return name;
     }
@@ -72,6 +68,11 @@ public final class Registration {
 
     public String getPhone() {
         return phone;
+    }
+
+    @Override
+    public String toString() {
+        return "Registration[username=" + username + ", name=" + name + ", email=" + email + ", phone=" + phone + "]";
     }
 
     private static String trimToEmpty(String value) {
