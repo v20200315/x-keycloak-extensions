@@ -41,7 +41,8 @@ public class KeycloakUserCreator implements UserCreator {
             throw new IllegalStateException("Unable to create Keycloak user.");
         }
 
-        user.setEnabled(true);
+        user.setEnabled(false);
+        user.setEmailVerified(false);
         user.setFirstName(registration.getName());
         user.setEmail(registration.getEmail());
         user.setAttribute("phone", List.of(registration.getPhone()));

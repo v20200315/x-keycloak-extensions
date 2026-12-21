@@ -1,5 +1,7 @@
 package com.lsxuan.keycloak.extensions.auth.domain.registration;
 
+import com.lsxuan.keycloak.extensions.shared.domain.ChineseMobileNumber;
+
 import java.util.regex.Pattern;
 
 public final class Registration {
@@ -7,11 +9,6 @@ public final class Registration {
     private static final int MIN_PASSWORD_LENGTH = 6;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-
-    /**
-     * Chinese mainland mobile number: 11 digits, starts with 1, second digit is 3-9, no +86 prefix.
-     */
-    private static final Pattern CHINESE_MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
 
     private final String username;
     private final String password;
@@ -28,12 +25,19 @@ public final class Registration {
     }
 
     public static Registration create(String username, String password, String name, String email, String phone) {
-        String normalizedUsername = trimToEmpty(username);
-        String normalizedName = trimToEmpty(name);
-        String normalizedEmail = trimToEmpty(email);
-        String normalizedPhone = trimToEmpty(phone);
+        String normalizedPhone = validateFields(username, password, name, email, phone);
+        return new Registration(trimToEmpty(username), password, trimToEmpty(name), trimToEmpty(email),
+            normalizedPhone);
+    }
 
-        if (normalizedUsername.isEmpty() || password == null || password.isBlank() || normalizedName.isEmpty() || normalizedEmail.isEmpty() || normalizedPhone.isEmpty()) {
+    public static void validate(String username, String password, String name, String email, String phone) {
+        validateFields(username, password, name, email, phone);
+    }
+
+    private static String validateFields(String username, String password, String name, String email, String phone) {
+        String normalizedEmail = trimToEmpty(email);
+        if (trimToEmpty(username).isBlank() || password == null || password.isBlank() || trimToEmpty(
+            name).isBlank() || normalizedEmail.isEmpty() || trimToEmpty(phone).isEmpty()) {
             throw new IllegalArgumentException("All registration fields are required.");
         }
 
@@ -45,12 +49,7 @@ public final class Registration {
             throw new IllegalArgumentException("Invalid email format.");
         }
 
-        if (!CHINESE_MOBILE_PATTERN.matcher(normalizedPhone).matches()) {
-            throw new IllegalArgumentException(
-                "Invalid Chinese mobile number. Please enter an 11-digit number without +86.");
-        }
-
-        return new Registration(normalizedUsername, password, normalizedName, normalizedEmail, normalizedPhone);
+        return ChineseMobileNumber.normalize(phone);
     }
 
     public String getUsername() {

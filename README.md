@@ -15,7 +15,7 @@ Two realm resource providers are registered:
 | Provider id | Path prefix | Purpose |
 |---|---|---|
 | `x-extensions` | `/realms/{realm}/x-extensions` | Health-style hello endpoint |
-| `x-auth` | `/realms/{realm}/x-auth` | User registration |
+| `x-auth` | `/realms/{realm}/x-auth` | User registration and SMS code requests |
 
 The provider id is the first path segment after the realm. Further segments come from method-level `@Path` annotations. Keycloak matches those leftover segments only when `@Path` is on the method, not on the class.
 
@@ -36,47 +36,42 @@ curl -i http://localhost:8080/realms/x-company/x-extensions/hello
 
 ## Registration
 
-`POST /realms/x-company/x-auth/register`
+The form first requests an SMS code for the phone number, then submits the complete form once. It does not call a separate verification endpoint: Keycloak verifies the code with x-sms before creating the user.
 
-Creates an enabled user in the current realm. The request body is JSON:
+Set `X_SMS_BASE_URL` in the **Keycloak server environment** to the x-sms base URL, without `/api/v1/sms`. For example, use `http://host.docker.internal:5052` when Keycloak runs in Docker Desktop and x-sms runs on the host. A missing, invalid, or unreachable SMS configuration leaves registration unavailable. Both SMS calls use `REGISTRATION` as the purpose.
 
-| Field | Rule |
-|---|---|
-| `username` | Required. Rejected when the username already exists. |
-| `password` | Required. At least 6 characters. Stored as the Keycloak password credential. |
-| `name` | Required. Stored as the user's first name. |
-| `email` | Required. Must look like an email address. Rejected when the email already exists. Email is left unverified and `VERIFY_EMAIL` is added as a required action. |
-| `phone` | Required. 11-digit Chinese mainland mobile number, starting with `1` and a second digit from `3` to `9`. Do not include `+86`. Stored as the user attribute `phone`. |
+### Manual test
+
+Deploy the provider JAR and use a test phone you control. The current x-sms checkout ships a mock provider that does not deliver codes. To verify the successful path without real delivery, point a test Keycloak instance at a contract-compatible x-sms stub and use the code configured in the stub.
+
+1. Request a code. Replace the sample phone with your test number:
 
 ```bash
-curl -i -X POST http://localhost:8080/realms/x-company/x-auth/register \
+curl -i http://localhost:8080/realms/x-company/x-auth/registration/send-verification-code \
+  -H 'Content-Type: application/json' \
+  -d '{"phone":"13800138000"}'
+```
+
+Expect HTTP `200` with `{"success":true,"message":"Verification code requested."}`. The code is delivered by SMS only.
+
+2. After receiving the code, submit the full form once. Use a unique username and email, the same phone, and the received code as a six-character JSON string so leading zeroes are preserved:
+
+```bash
+curl -i http://localhost:8080/realms/x-company/x-auth/register \
   -H 'Content-Type: application/json' \
   -d '{
-    "username": "zhangsan",
-    "password": "secret1",
-    "name": "Zhang San",
-    "email": "zhangsan@example.com",
-    "phone": "13800138000"
+    "username": "registration-test",
+    "password": "example-test-password",
+    "name": "Registration Test",
+    "email": "registration-test@example.com",
+    "phone": "13800138000",
+    "verificationCode": "REPLACE_WITH_RECEIVED_CODE"
   }'
 ```
 
-Success is HTTP 201:
+Expect HTTP `201` with `{"success":true,"message":"Registration successful."}`. In **x-company → Users**, confirm the user is disabled and the email is unverified. No email verification is sent in this step. The realm's user profile must allow `firstName` and `phone` for those values to appear on the user.
 
-```json
-{
-  "success": true,
-  "message": "Registration successful. Please verify your email."
-}
-```
-
-Validation and duplicate checks return HTTP 400:
-
-```json
-{
-  "success": false,
-  "message": "Username already exists."
-}
-```
+3. Check rejection paths using a fresh username and email. An invalid phone (not 11 mainland mobile digits, or includes `+86`) or malformed code returns `400`. A wrong, expired, or used code returns `422`. If x-sms is down, a well-formed request to either endpoint returns `503`. Confirm none of these registration attempts creates a user. An existing username or email returns `409` after successful SMS verification; a retry then needs a new code because x-sms consumes the verified code.
 
 ## Layout
 
@@ -91,9 +86,12 @@ src/main/java/com/lsxuan/keycloak/extensions/auth/
   infrastructure/keycloak/KeycloakUserCreator.java
   interfaces/keycloak/AuthResourceProviderFactory.java   provider id x-auth
   interfaces/keycloak/AuthResourceProvider.java
-  interfaces/keycloak/AuthResource.java                  POST register
+  interfaces/keycloak/AuthResource.java                  POST register, POST registration/send-verification-code
   interfaces/keycloak/dto/RegistrationRequest.java
   interfaces/keycloak/dto/RegistrationResponse.java
+src/main/java/com/lsxuan/keycloak/extensions/sms/
+  application/SmsVerificationService.java
+  infrastructure/http/SmsClient.java
 src/main/resources/META-INF/
   beans.xml                           required so RESTEasy Reactive indexes the resources
   services/org.keycloak.services.resource.RealmResourceProviderFactory
@@ -106,14 +104,14 @@ com.lsxuan.keycloak.extensions.hello.interfaces.keycloak.HelloResourceProviderFa
 com.lsxuan.keycloak.extensions.auth.interfaces.keycloak.AuthResourceProviderFactory
 ```
 
-Each JAX-RS resource stays annotated with `jakarta.ws.rs.ext.Provider`. Keycloak 26.7.4 discovers the resource only when that annotation is present or `META-INF/beans.xml` is in the JAR. This project includes both.
+The JAR includes `META-INF/beans.xml` for REST resource discovery. `AuthResource` is constructed by its provider, not by CDI.
 
 Keycloak APIs are `provided`. They must not be packaged inside the extension JAR.
 
 ## Build
 
 ```bash
-/Users/victor/myfolder/apache-maven-3.9.12/bin/mvn clean package
+mvn clean package
 ```
 
 The provider JAR is `target/x-keycloak-extensions-1.0.0-SNAPSHOT.jar`.
